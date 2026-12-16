@@ -17,7 +17,6 @@ gzipped CSV file that can be fed directly to machine learning toolkits.
 
 - Reconstructs bidirectional flows from a pcap file: the first packet of a flow defines the forward (source to destination) direction, all following packets are classified as forward or backward.
 - Extracts 111 statistical features per flow (packet sizes, inter-arrival times, header sizes, TTL, TCP flags, bulk transmissions, active/idle time, ...).
-- Reproduces the full documented CICFlowmeter-V4.0 feature set (90 features plus the flow id) and adds 28 features the V4.0 binary does not compute, see [[#added_features][Added Features]].
 - Optionally joins an external label file so each flow row is tagged with its ground-truth label (e.g. "chat", "malware").
 - Outputs a gzipped CSV with a header row; the file is a standard gzip stream readable by ~zcat~, ~gunzip~, Python, etc.
 - Single self-contained executable, no external services or configuration files.
@@ -139,7 +138,7 @@ The full list of columns, with a description of each, is given in
 | ~src/flow.h~       | bidirectional flow state machine and feature math    |
 | ~src/feature.h~    | feature enumeration, CSV column names                |
 | ~src/packet.h~     | per-packet bookkeeping                               |
-| ~src/pcap_reader.h~| pcap reading via PcapPlusPlus                        |
+| ~src/pcap_reader.h~ | pcap reading via PcapPlusPlus                        |
 | ~csv-parser/~      | vendored C++ CSV parser                              |
 | ~zstream/~         | gzip streams (~izstream~ / ~ozstream~)               |
 | ~example/~         | small sample capture and matching label file         |
