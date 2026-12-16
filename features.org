@@ -143,7 +143,7 @@ List of extracted features and descriptions:
 |  79 | PSH flag Count                | number of packets with the PSH flag                                       |
 |  80 | ACK flag Count                | number of packets with the ACK flag                                       |
 |  81 | URG flag Count                | number of packets with the URG flag                                       |
-|  82 | CWE flag Count                | number of packets with the CWR flag (the CSV header prints this column as "CWE Flag Count") |
+|  82 | CWE flag Count                | number of packets with the CWE flag                                       |
 |  83 | ECE flag Count                | number of packets with the ECE flag                                       |
 |  84 | down/Up Ratio                 | ratio of the number of backward packets to the number of forward packets  |
 |  85 | Average pkt size              | mean payload size per packet over the whole flow                          |
