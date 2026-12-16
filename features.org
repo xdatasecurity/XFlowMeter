@@ -1,0 +1,179 @@
+#+OPTIONS: toc:nil
+
+* Definitions
+
+** flow
+A flow is defined by a sequence of packets with the same values for {Source IP,
+Destination IP, Source Port, Destination Port, and Protocol (TCP or UDP)}. For
+bidirectional flows, the flow contains packets of both directions. The first
+pkt in a bidirectional flow determines the forward (source to destination) and
+backward (destination to source) directions. A flow is closed by a FIN or RST
+packet, or after 60 seconds without a new packet.
+
+** Subflow
+A subflow is an exchange of packets in a flow, where the inter-arrival time
+between the packets is less than ~subflow_max_iat~. If the inter-arrival time
+between two packets is larger than ~subflow_max_iat~, then the current subflow is
+terminated and a new subflow starts. In XFlowMeter, ~subflow_max_iat~ is 1
+second.
+
+** Bulk Transmission
+A bulk transmission is a continuous transmission of at least ~bulk_min_length~
+data packets (packets carrying payload) from either the source or the destination.
+A bulk transmission is terminated if the other side transmits a data pkt or if
+the inter-arrival time between two packets is larger than the bulk ~bulk_timeout~.
+If at the termination the bulk flow has not seen more than ~bulk_min_length~, then
+that bulk flow is discarded. In XFlowMeter, ~bulk_min_length~ is 4 packets and
+~bulk_timeout~ is 1 second.
+
+** Definition of Active and Idle Time
+A flow is considered to be active if a successive pkt arrives in less than
+~active_timeout~. If no pkt is seen after ~active_timeout~, then the flow is
+considered to have been idle during that period. In XFlowMeter,
+~active_timeout~ is 5 seconds.
+
+* Features
+
+** Forward Inter Arrival Time
+
+The time between two packets sent in the forward direction (mean, min, max,
+std).
+
+** Backward Inter Arrival Time
+
+The time between two packets sent in the backward direction (mean, min, max,
+std).
+
+** flow Inter Arrival Time
+
+The time between two packets sent in either direction (mean, min, max, std).
+
+** active
+
+The amount of time a flow was active before going idle (mean, min, max, std).
+
+** idle
+
+The amount of time a flow was idle before becoming active (mean, min, max,
+std).
+
+List of extracted features and descriptions:
+
+|-----+-------------------------------+-------------------------------------------------------------------------|
+|  NO | Feature Name                  | Description                                                               |
+|-----+-------------------------------+-------------------------------------------------------------------------|
+|   1 | flow ID                       | five-tuple flow id: src_ip:src_port-dst_ip:dst_port-proto                |
+|   2 | Source IP                     | source IP address                                                         |
+|   3 | Source Port                   | source port                                                               |
+|   4 | Destination IP                | destination IP address                                                    |
+|   5 | Destination Port              | destination port                                                          |
+|   6 | Protocol                      | IP protocol number of the first packet                                    |
+|   7 | Timestamp                     | timestamp of the first packet, in microseconds                            |
+|   8 | flow duration                 | duration of the flow, in microseconds                                     |
+|   9 | total Fwd packets             | total number of packets in the forward direction                          |
+|  10 | total Bwd packets             | total number of packets in the backward direction                         |
+|  11 | total payload size of fwd pkt | total payload size of packets in the forward direction                    |
+|  12 | total payload size of bwd pkt | total payload size of packets in the backward direction                   |
+|  13 | Fwd pkt payload max           | maximum payload size of a packet in the forward direction                 |
+|  14 | Fwd pkt payload min           | minimum payload size of a packet in the forward direction                 |
+|  15 | Fwd pkt payload mean          | mean payload size of packets in the forward direction                     |
+|  16 | Fwd pkt payload std           | standard deviation of payload sizes in the forward direction              |
+|  17 | Bwd pkt payload max           | maximum payload size of a packet in the backward direction                |
+|  18 | Bwd pkt payload min           | minimum payload size of a packet in the backward direction                |
+|  19 | Bwd pkt payload mean          | mean payload size of packets in the backward direction                    |
+|  20 | Bwd pkt payload std           | standard deviation of payload sizes in the backward direction             |
+|  21 | pkt payload min               | minimum payload size of a packet in the flow                              |
+|  22 | pkt payload max               | maximum payload size of a packet in the flow                              |
+|  23 | pkt payload mean              | mean payload size of a packet in the flow                                 |
+|  24 | pkt payload std               | standard deviation of payload sizes in the flow                           |
+|  25 | pkt payload var               | variance of payload sizes in the flow                                     |
+|  26 | flow header size total        | total header bytes over the whole flow                                    |
+|  27 | flow header size min          | minimum header size of a packet in the flow                               |
+|  28 | flow header size max          | maximum header size of a packet in the flow                               |
+|  29 | flow header size mean         | mean header size of a packet in the flow                                  |
+|  30 | flow header size std          | standard deviation of header sizes in the flow                            |
+|  31 | Fwd header size total         | total header bytes in the forward direction                               |
+|  32 | Fwd header size min           | minimum header size of a packet in the forward direction                  |
+|  33 | Fwd header size max           | maximum header size of a packet in the forward direction                  |
+|  34 | Fwd header size mean          | mean header size of a packet in the forward direction                     |
+|  35 | Fwd header size std           | standard deviation of header sizes in the forward direction               |
+|  36 | Bwd header size total         | total header bytes in the backward direction                              |
+|  37 | Bwd header size min           | minimum header size of a packet in the backward direction                 |
+|  38 | Bwd header size max           | maximum header size of a packet in the backward direction                 |
+|  39 | Bwd header size mean          | mean header size of a packet in the backward direction                    |
+|  40 | Bwd header size std           | standard deviation of header sizes in the backward direction              |
+|  41 | flow pkt TTL max              | maximum TTL of a packet in the flow                                       |
+|  42 | flow pkt TTL min              | minimum TTL of a packet in the flow                                       |
+|  43 | flow pkt TTL mean             | mean TTL of packets in the flow                                           |
+|  44 | flow pkt TTL std              | standard deviation of TTLs in the flow                                    |
+|  45 | Fwd pkt TTL max               | maximum TTL of a packet in the forward direction                          |
+|  46 | Fwd pkt TTL min               | minimum TTL of a packet in the forward direction                          |
+|  47 | Fwd pkt TTL mean              | mean TTL of packets in the forward direction                              |
+|  48 | Fwd pkt TTL std               | standard deviation of TTLs in the forward direction                       |
+|  49 | Bwd pkt TTL max               | maximum TTL of a packet in the backward direction                         |
+|  50 | Bwd pkt TTL min               | minimum TTL of a packet in the backward direction                         |
+|  51 | Bwd pkt TTL mean              | mean TTL of packets in the backward direction                             |
+|  52 | Bwd pkt TTL std               | standard deviation of TTLs in the backward direction                      |
+|  53 | flow bytes/s                  | number of payload bytes per second over the whole flow                    |
+|  54 | flow packets/s                | number of packets per second over the whole flow                          |
+|  55 | flow IAT total                | total inter-arrival time in the flow                                      |
+|  56 | flow IAT mean                 | mean time between two packets sent in the flow                            |
+|  57 | flow IAT std                  | standard deviation of inter-arrival times in the flow                     |
+|  58 | flow IAT max                  | maximum inter-arrival time in the flow                                    |
+|  59 | flow IAT min                  | minimum inter-arrival time in the flow                                    |
+|  60 | Fwd IAT Total                 | total inter-arrival time in the forward direction                         |
+|  61 | Fwd IAT mean                  | mean inter-arrival time in the forward direction                          |
+|  62 | Fwd IAT std                   | standard deviation of inter-arrival times in the forward direction        |
+|  63 | Fwd IAT max                   | maximum inter-arrival time in the forward direction                       |
+|  64 | Fwd IAT min                   | minimum inter-arrival time in the forward direction                       |
+|  65 | Bwd IAT Total                 | total inter-arrival time in the backward direction                        |
+|  66 | Bwd IAT mean                  | mean inter-arrival time in the backward direction                         |
+|  67 | Bwd IAT std                   | standard deviation of inter-arrival times in the backward direction       |
+|  68 | Bwd IAT max                   | maximum inter-arrival time in the backward direction                      |
+|  69 | Bwd IAT min                   | minimum inter-arrival time in the backward direction                      |
+|  70 | Fwd PSH Flags                 | number of forward packets with the PSH flag set (0 for UDP)               |
+|  71 | Bwd PSH Flags                 | number of backward packets with the PSH flag set (0 for UDP)              |
+|  72 | Fwd URG Flags                 | number of forward packets with the URG flag set (0 for UDP)               |
+|  73 | Bwd URG Flags                 | number of backward packets with the URG flag set (0 for UDP)              |
+|  74 | FWD packets/s                 | number of forward packets per second                                      |
+|  75 | Bwd packets/s                 | number of backward packets per second                                     |
+|  76 | FIN flag Count                | number of packets with the FIN flag                                       |
+|  77 | SYN flag Count                | number of packets with the SYN flag                                       |
+|  78 | RST flag Count                | number of packets with the RST flag                                       |
+|  79 | PSH flag Count                | number of packets with the PSH flag                                       |
+|  80 | ACK flag Count                | number of packets with the ACK flag                                       |
+|  81 | URG flag Count                | number of packets with the URG flag                                       |
+|  82 | CWE flag Count                | number of packets with the CWR flag (the CSV header prints this column as "CWE Flag Count") |
+|  83 | ECE flag Count                | number of packets with the ECE flag                                       |
+|  84 | down/Up Ratio                 | ratio of the number of backward packets to the number of forward packets  |
+|  85 | Average pkt size              | mean payload size per packet over the whole flow                          |
+|  86 | Fwd Segment size avg          | mean payload size of a packet in the forward direction                     |
+|  87 | Bwd Segment size avg          | mean payload size of a packet in the backward direction                    |
+|  88 | Fwd Bytes/Bulk avg            | mean bytes per bulk transmission in the forward direction                 |
+|  89 | Fwd Packet/Bulk avg           | mean packets per bulk transmission in the forward direction               |
+|  90 | Fwd Bulk Rate avg             | mean bulk transmission rate in the forward direction (bytes per second)   |
+|  91 | Bwd Bytes/Bulk avg            | mean bytes per bulk transmission in the backward direction                |
+|  92 | Bwd Packet/Bulk avg           | mean packets per bulk transmission in the backward direction              |
+|  93 | Bwd Bulk Rate avg             | mean bulk transmission rate in the backward direction (bytes per second)  |
+|  94 | Subflow Fwd packets           | mean number of forward packets per subflow                                |
+|  95 | Subflow Fwd bytes             | mean number of forward payload bytes per subflow                          |
+|  96 | Subflow Bwd packets           | mean number of backward packets per subflow                               |
+|  97 | Subflow Bwd bytes             | mean number of backward payload bytes per subflow                         |
+|  98 | Fwd Init Win bytes            | TCP window size of the first forward packet, in bytes                     |
+|  99 | Bwd Init Win bytes            | TCP window size of the first backward packet, in bytes                    |
+| 100 | Fwd Act data pkts             | number of forward packets carrying at least 1 byte of payload             |
+| 101 | Bwd Act data pkts             | number of backward packets carrying at least 1 byte of payload           |
+| 102 | Fwd Seg size min              | minimum segment size observed in the forward direction                    |
+| 103 | Bwd Seg size min              | minimum segment size observed in the backward direction                   |
+| 104 | Active mean                   | mean time a flow was active before going idle                             |
+| 105 | Active std                    | standard deviation of active period durations                             |
+| 106 | Active max                    | maximum time a flow was active before going idle                          |
+| 107 | Active min                    | minimum time a flow was active before going idle                          |
+| 108 | Idle mean                     | mean time a flow was idle before becoming active                          |
+| 109 | Idle std                      | standard deviation of idle period durations                               |
+| 110 | Idle max                      | maximum time a flow was idle before becoming active                       |
+| 111 | Idle min                      | minimum time a flow was idle before becoming active                       |
+|-----+-------------------------------+-------------------------------------------------------------------------|
+
+Note: some of these features may not be useful for machine learning, such as
+flow ID and timestamp.

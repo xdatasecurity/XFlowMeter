@@ -1,0 +1,155 @@
+#+TITLE: XFlowMeter
+#+OPTIONS: toc:nil
+
+* XFlowMeter
+
+XFlowMeter is a C++ implementation and enhancement of
+[[https://github.com/UNBCIC/CICFlowMeter][CICFlowmeter-V4.0]] (formerly known as
+ISCXFlowMeter), the Ethernet traffic bi-flow generator and analyzer used by the
+UNB CIC datasets (CIC-IDS2017, CIC-DDoS2019, etc.) for flow feature extraction.
+It extracts more than 100 features per flow.
+
+Given a ~.pcap~ file, it reconstructs bidirectional flows and extracts flow
+features plus an optional label column for every flow, writing the result as a
+gzipped CSV file that can be fed directly to machine learning toolkits.
+
+** Features
+
+- Reconstructs bidirectional flows from a pcap file: the first packet of a flow defines the forward (source to destination) direction, all following packets are classified as forward or backward.
+- Extracts 111 statistical features per flow (packet sizes, inter-arrival times, header sizes, TTL, TCP flags, bulk transmissions, active/idle time, ...).
+- Reproduces the full documented CICFlowmeter-V4.0 feature set (90 features plus the flow id) and adds 28 features the V4.0 binary does not compute, see [[#added_features][Added Features]].
+- Optionally joins an external label file so each flow row is tagged with its ground-truth label (e.g. "chat", "malware").
+- Outputs a gzipped CSV with a header row; the file is a standard gzip stream readable by ~zcat~, ~gunzip~, Python, etc.
+- Single self-contained executable, no external services or configuration files.
+
+** Dependencies
+
+Tested on Linux (Ubuntu 24.04). The following are required:
+
+- CMake >= 3.28
+- A C++20 compiler (~g++~ is used in the build)
+- ~libpcap~ development files
+- [[https://pcapplusplus.github.io/][PcapPlusPlus]]
+- ~gflags~
+- ~zlib~
+
+System packages can be installed with:
+
+#+begin_src bash
+sudo apt install g++ cmake libpcap-dev libgflags-dev zlib1g-dev
+#+end_src
+
+PcapPlusPlus is built from source (its release tarballs do not register the CMake
+config used here):
+
+#+begin_src shell
+git clone https://github.com/seladb/PcapPlusPlus.git
+cd PcapPlusPlus
+mkdir build && cd build
+cmake ..
+make
+sudo make install
+#+end_src
+
+** Build
+
+Run the following in the project root:
+
+#+begin_src bash
+mkdir build && cd build
+cmake ..
+make
+#+end_src
+
+This produces the executable ~build/pcap2csv~.
+
+** Usage
+
+#+begin_src bash
+./pcap2csv -pcap <pcap_file> [-label <label_csv>] [-csv <output_csv>]
+#+end_src
+
+Options (gflags style, single or double dashes both work):
+
+| Option          | Default        | Description                                                       |
+|-----------------+----------------+-------------------------------------------------------------------|
+| ~-pcap~         | (required)     | input pcap file                                                   |
+| ~-label~         | -              | CSV file mapping flow ids to labels, see below                    |
+| ~-csv~          | ~feature.csv.gz~ | output CSV file; written as a gzip stream, name it ~*.gz~       |
+| ~-min_num_pkts~ | ~2~            | flows with fewer packets than this are dropped                    |
+| ~-header~       | ~true~         | write the CSV header row or not                                   |
+
+A flow is closed by a FIN/RST packet or after 60 seconds without a new packet;
+all remaining open flows are flushed at the end of the capture.
+
+*** Label file
+
+An optional CSV file (no header) maps each flow to a label, one flow per
+line:
+
+#+begin_src csv
+10.0.2.15:34328-198.52.200.39:443-8,chat
+10.0.2.15:47384-148.251.190.229:9010-8,chat
+#+end_src
+
+The first field is the flow id in the form
+~src_ip:src_port-dst_ip:dst_port-proto~; the second is the label written to
+the last column of the output. Flows without a matching entry get the label
+~UNKNOWN~.
+
+*** Example
+
+With a pre-built binary in the ~build~ directory:
+
+#+begin_src bash
+./pcap2csv -pcap ../example/CHAT_gate_AIM_chat.pcap \
+           -label ../example/flow_labe.csv
+#+end_src
+
+creates ~feature.csv.gz~ in the current directory and reports a short summary:
+
+#+begin_src text
+total flows: 13
+    active flows: 3
+    finished flows: 10
+bad packets: 8  total packets: 572
+cost time: 0.055949s
+#+end_src
+
+** Output Format
+
+The output is a gzipped CSV with 112 columns: 111 features followed by the
+~Label~ column (set ~-header=false~ to omit the header row).
+Time-related features are in microseconds. The first few rows of
+~example~ look like:
+
+#+begin_src csv
+Flow ID,Src IP,Src Port,Dst IP,Dst Port,Protocol, ..., Label
+10.0.2.15:34328-198.52.200.39:443-4,10.0.2.15,34328,198.52.200.39,443,4,1437586034791083,278288,2,2, ...,2
+#+end_src
+
+The full list of columns, with a description of each, is given in
+[[./features.org][features.org]].
+
+** Project Layout
+
+| Path               | Content                                              |
+|--------------------+------------------------------------------------------|
+| ~src/pcap2csv.h~   | main driver: label loading, pcap processing, output |
+| ~src/flow.h~       | bidirectional flow state machine and feature math    |
+| ~src/feature.h~    | feature enumeration, CSV column names                |
+| ~src/packet.h~     | per-packet bookkeeping                               |
+| ~src/pcap_reader.h~| pcap reading via PcapPlusPlus                        |
+| ~csv-parser/~      | vendored C++ CSV parser                              |
+| ~zstream/~         | gzip streams (~izstream~ / ~ozstream~)               |
+| ~example/~         | small sample capture and matching label file         |
+
+** References
+
+- Original C# implementation: [[https://github.com/UNBCIC/CICFlowMeter][UNBCIC/CICFlowMeter]] (CICFlowmeter-V4.0, UNB CIC).
+- Dataset documentation: [[http://www.unb.ca/cic/datasets/flowmeter.html][UNB CIC - CICFlowMeter]].
+- PcapPlusPlus: [[https://pcapplusplus.github.io/][https://pcapplusplus.github.io/]].
+
+** License
+
+MIT.

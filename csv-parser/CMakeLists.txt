@@ -1,0 +1,9 @@
+
+set(CSV_ROOT_DIR ${CMAKE_CURRENT_LIST_DIR})
+set(CSV_BUILD_DIR ${CMAKE_CURRENT_BINARY_DIR})
+set(CSV_INCLUDE_DIR ${CMAKE_CURRENT_LIST_DIR}/include/)
+set(CSV_SOURCE_DIR ${CSV_INCLUDE_DIR}/internal/)
+
+include_directories(${CSV_INCLUDE_DIR})
+
+add_subdirectory(${CSV_SOURCE_DIR})
